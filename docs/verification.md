@@ -68,6 +68,26 @@ were inspected rather than relying only on the job status. The workflow uses
 standard runners. Native artifact publication and retention are documented in
 [`artifacts.md`](artifacts.md).
 
+## Artifact publication and retention
+
+Two consecutive native runs exercised publication and replacement:
+[49127124197](https://github.com/x93008/mote/actions/runs/49127124197) and
+[49127591128](https://github.com/x93008/mote/actions/runs/49127591128).
+The second run built commit `b6102a44d3b7a0d97ced2106af072edbbd27f7e2` and
+passed all platform jobs plus nine artifact-retention regression tests.
+
+Both sets of archives were downloaded and inspected. SHA-256 checksums matched
+for the archives and manifest-listed files. Linux/macOS archives each contained
+13 files, and Windows contained 15, including the loader and Microsoft SDK
+license. All included the three native example executables; Unix executable
+permissions survived upload and download.
+
+After the second run, the repository artifact API contained exactly three
+unexpired artifacts, all belonging to that run, totaling 781,809 bytes. The
+three artifact IDs from the first run were absent. The cleanup job log also
+confirmed deletion of each old artifact and retention of its replacement.
+This establishes the replacement behavior in addition to the scripted tests.
+
 ## Remaining limits
 
 Native Wayland, mixed-DPI monitors, accessibility, browser process crashes and
