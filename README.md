@@ -1,5 +1,7 @@
 # Mote · 微尘
 
+[![Native builds](https://github.com/x93008/mote/actions/workflows/ci.yml/badge.svg)](https://github.com/x93008/mote/actions/workflows/ci.yml)
+
 A modular C++ foundation for cross-platform desktop applications using native
 windows and system webviews.
 

@@ -48,14 +48,26 @@ cmake --build /tmp/mote-consumer
 /tmp/mote-consumer/webview_consumer
 ```
 
-## Platform limits
+## Native-platform CI
 
-Windows and macOS implementations received static lifecycle review, but have
-not been compiled or run on this Linux machine. A GitHub Actions workflow is
-prepared to compile, run graphical tests and verify Conan package consumption
-on standard Linux, Windows and macOS runners. It does not upload artifacts or
-use paid larger runners. Windows also includes a malformed-message regression
-test. Cross-platform results remain unverified until the workflow actually runs.
+[Run 49125140918](https://github.com/x93008/mote/actions/runs/49125140918)
+completed successfully on 2026-12-13 for source commit
+`5b8bc0d0cb2e403b917122a6c3a4967fdaae47b6`.
+
+| Runner | Compiler | Graphical tests | Conan package and independent consumers |
+| --- | --- | --- | --- |
+| Windows 2022 | MSVC 19.44.35230.0 | 9/9 passed, 7.81 s | passed |
+| macOS latest | AppleClang 21.0.0.21000101 | 8/8 passed, 9.96 s | passed |
+| Ubuntu 24.04 | GCC 13.3.0 | 8/8 passed, 5.38 s | passed |
+
+All three jobs built the modules and demos with warnings treated as errors,
+ran the actual native browser component and verified both Conan component
+consumers. Windows additionally passed the malformed-message regression test.
+The run logs contain the per-test results and consumer execution output; they
+were inspected rather than relying only on the job status. The workflow uses
+standard runners and does not upload artifacts or use paid larger runners.
+
+## Remaining limits
 
 Native Wayland, mixed-DPI monitors, accessibility, browser process crashes and
 application distribution/installers have not been validated. These remain
