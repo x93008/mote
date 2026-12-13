@@ -34,15 +34,31 @@ def package(args):
 
     windows = args.platform == "Windows"
     required = [prefix / "include" / "mote" / name for name in
-                ("window.hpp", "webview.hpp", "native_handle.hpp")]
+                ("window.hpp", "webview.hpp", "native_handle.hpp", "window_export.hpp", "webview_export.hpp")]
     required += [prefix / "examples" / (name + (".exe" if windows else "")) for name in
                  ("mote_window_demo", "mote_browser_demo", "mote_ipc_demo")]
     for path in required:
         if not path.is_file() or path.stat().st_size == 0:
             raise ValueError(f"Missing or empty install output: {path}")
-    for name in ("mote_window.lib", "mote_webview.lib") if windows else ("libmote_window.a", "libmote_webview.a"):
-        if not any(path.is_file() and path.stat().st_size for path in prefix.rglob(name)):
-            raise ValueError(f"Missing library: {name}")
+    build_info_path = prefix / "share" / "mote" / "build-info.json"
+    build_info = json.loads(build_info_path.read_text(encoding="utf-8"))
+    if build_info["library_type"] != args.library_type:
+        raise ValueError("Requested artifact type does not match the installed build")
+    for module in ("window", "webview"):
+        if windows:
+            pattern = f"mote_{module}.lib"
+        elif args.library_type == "static":
+            pattern = f"libmote_{module}.a"
+        elif args.platform == "Linux":
+            pattern = f"libmote_{module}.so*"
+        else:
+            pattern = f"libmote_{module}*.dylib"
+        if not any(path.is_file() and path.stat().st_size for path in prefix.rglob(pattern)):
+            raise ValueError(f"Missing {args.library_type} library: {pattern}")
+        if windows and args.library_type == "shared":
+            for directory in ("bin", "examples"):
+                if not (prefix / directory / f"mote_{module}.dll").is_file():
+                    raise ValueError(f"Missing shared-library DLL in {directory}")
     if not any(prefix.rglob("MoteConfig.cmake")):
         raise ValueError("Missing installed CMake package configuration")
     if windows:
@@ -67,6 +83,8 @@ def package(args):
         "commit": args.commit,
         "platform": args.platform,
         "architecture": args.arch,
+        "library_type": args.library_type,
+        "build": build_info,
         "host_os": platform.platform(),
         "runner_image": os.environ.get("ImageOS"),
         "runner_image_version": os.environ.get("ImageVersion"),
@@ -76,7 +94,7 @@ def package(args):
     (prefix / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     output.mkdir(parents=True, exist_ok=True)
-    name = f"mote-{args.platform}-{args.arch}.tar.gz"
+    name = f"mote-{args.platform}-{args.arch}-{args.library_type}.tar.gz"
     archive = output / name
     # A tar inside the Actions zip preserves Unix executable bits after download.
     with tarfile.open(archive, "w:gz") as target:
@@ -93,5 +111,6 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--platform", required=True)
     parser.add_argument("--arch", required=True)
+    parser.add_argument("--library-type", choices=("static", "shared"), required=True)
     parser.add_argument("--commit", required=True)
     package(parser.parse_args())

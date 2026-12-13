@@ -1,5 +1,6 @@
 #pragma once
 #include <mote/native_handle.hpp>
+#include <mote/webview_export.hpp>
 #include <functional>
 #include <memory>
 #include <string>
@@ -11,11 +12,11 @@ class WebRuntime {
 public:
   // Uses the host platform's UI thread and native event loop. Construct after
   // Application (or initialize the corresponding native UI environment).
-  WebRuntime();
-  ~WebRuntime();
+  MOTE_WEBVIEW_EXPORT WebRuntime();
+  MOTE_WEBVIEW_EXPORT ~WebRuntime();
   WebRuntime(const WebRuntime&) = delete;
   WebRuntime& operator=(const WebRuntime&) = delete;
-  bool has_live_views() const;
+  MOTE_WEBVIEW_EXPORT bool has_live_views() const;
 private:
   std::shared_ptr<detail::RuntimeBackend> backend_;
   friend class WebView;
@@ -36,18 +37,18 @@ struct WebViewOptions {
 
 class WebView {
 public:
-  WebView(WebRuntime&, NativeHost, WebViewOptions = {});
-  ~WebView();
+  MOTE_WEBVIEW_EXPORT WebView(WebRuntime&, NativeHost, WebViewOptions = {});
+  MOTE_WEBVIEW_EXPORT ~WebView();
   WebView(const WebView&) = delete;
   WebView& operator=(const WebView&) = delete;
-  bool ready() const;
-  void navigate(const std::string& url);
-  void load_html(const std::string& html);
+  MOTE_WEBVIEW_EXPORT bool ready() const;
+  MOTE_WEBVIEW_EXPORT void navigate(const std::string& url);
+  MOTE_WEBVIEW_EXPORT void load_html(const std::string& html);
   // Fire-and-forget. Use window.mote.postMessage(string) to return results.
-  void evaluate_js(const std::string& script);
-  void set_bounds(Rect);
+  MOTE_WEBVIEW_EXPORT void evaluate_js(const std::string& script);
+  MOTE_WEBVIEW_EXPORT void set_bounds(Rect);
   // Idempotent; on_closed marks completion, including initialization races.
-  void close();
+  MOTE_WEBVIEW_EXPORT void close();
 private:
   std::shared_ptr<detail::WebViewBackend> backend_;
 };

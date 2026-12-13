@@ -1,34 +1,45 @@
-# Latest native build outputs
+# Native build downloads
 
-The `native-builds` GitHub Actions workflow publishes the latest successful
-main-branch build for each platform/architecture. Open the latest run at
-https://github.com/x93008/mote/actions/workflows/ci.yml and choose its artifact.
-These are downloadable build outputs, not the Conan dependency cache.
+Download the latest development preview from:
+https://github.com/x93008/mote/releases
 
-Each artifact contains a `.tar.gz` archive and its SHA-256 checksum. Extract
-the downloaded Actions zip first, then extract the tar archive:
+Binary builds are published as **pre-releases**, not stable product releases.
+The latest preview contains these six archives and matching `.sha256` files:
+
+| Platform | Static | Shared |
+| --- | --- | --- |
+| Windows x64 | `mote-Windows-X64-static.tar.gz` | `mote-Windows-X64-shared.tar.gz` |
+| Linux x64 | `mote-Linux-X64-static.tar.gz` | `mote-Linux-X64-shared.tar.gz` |
+| macOS ARM64 | `mote-macOS-ARM64-static.tar.gz` | `mote-macOS-ARM64-shared.tar.gz` |
+
+GitHub Releases serves the archive directly; there is no outer Actions zip to
+extract. For example:
 
 ```sh
-tar -xzf mote-Linux-X64.tar.gz
+tar -xzf mote-Linux-X64-shared.tar.gz
 ```
 
-Use the matching filename on Windows/macOS. The tar preserves executable
-permissions on Unix systems. The extracted `mote/` directory contains:
+Extract static/shared variants into separate directories. Both variants retain
+the same public API and library base names. The archive contains:
 
 ```text
-include/mote/       Public headers
-lib/               Native static libraries and CMake package files
+include/mote/       Public headers and generated export headers
+lib/               Static libraries or shared libraries/import libraries; CMake files
+bin/               Shared DLLs on Windows
 examples/          Window, browser and IPC demo executables
+share/mote/        Compiler, version and library-type build metadata
 manifest.json      Source commit, platform, runner image and file checksums
 README.md          These instructions
 ```
 
-Windows examples also include `WebView2Loader.dll` and the Microsoft SDK
-license beside the executables. The browser runtime itself is not bundled.
+Windows examples include `WebView2Loader.dll` and the Microsoft SDK license.
+Shared examples also have `mote_window.dll` / `mote_webview.dll` beside their
+executables. Unix shared builds use library paths relative to the executable,
+so the extracted directory can be moved as a unit.
 
-## Run the examples
+## Run examples
 
-In a graphical desktop session, run one of:
+In a graphical desktop session:
 
 ```sh
 ./mote/examples/mote_window_demo
@@ -36,26 +47,33 @@ In a graphical desktop session, run one of:
 ./mote/examples/mote_ipc_demo
 ```
 
-On Windows, use the corresponding `.exe` files in the same directory.
-The IPC demo embeds its HTML and needs no external frontend files.
+On Windows use the corresponding `.exe` files. The IPC demo embeds its HTML.
+The browser runtime itself is not bundled:
 
-Required runtimes:
+- Windows requires Microsoft WebView2 Runtime and the matching Microsoft Visual
+  C++ runtime. Shared C++ clients must use a compatible MSVC toolchain and
+  dynamic CRT, matching Debug/Release settings.
+- macOS requires the matching architecture and a compatible OS version. These
+  CI binaries are unsigned/not notarized, not production installers.
+- Linux requires GTK 3 and WebKitGTK 4.1, with a compatible glibc/libstdc++
+  baseline. Ubuntu 24.04 outputs are not guaranteed to work on older systems.
 
-- Windows: the matching architecture, Microsoft WebView2 Runtime, and the
-  Microsoft Visual C++ runtime corresponding to the build toolchain.
-- macOS: the matching architecture and a compatible macOS version. These CI
-  binaries are unsigned/not notarized and are not production installers.
-- Linux: GTK 3 and WebKitGTK 4.1, plus a compatible glibc/libstdc++ baseline.
-  A binary built on Ubuntu 24.04 is not guaranteed to run on older distributions.
+Use the manifest and `share/mote/build-info.json` to identify the actual build.
+For CMake consumers, link the installed `mote::window` / `mote::webview` targets.
+Deploy shared libraries with your application and retain the directory layout
+used by the examples. The C++ API does not promise cross-toolchain ABI stability.
 
-The manifest records the runner environment. Libraries are native build
-outputs, not universally portable binaries. CMake consumers still need the
-platform dependencies described in the repository README and Conan recipes.
+## Publication and retention
 
-## Retention
+All six main-branch variants must pass before publication. The workflow creates
+a draft `preview-<build-number>-<attempt>` release, uploads and checks all twelve
+assets, then publishes it. Only after success are older automatically managed
+preview releases and their assets deleted. Other releases are not touched.
+Failed builds keep the previous usable preview; a failed upload removes its
+new draft. A historical rerun cannot replace a newer published preview.
 
-Only successful main-branch jobs publish artifacts. After a new archive is
-uploaded, cleanup removes older archives of the same platform/architecture
-from this workflow. Failed builds keep the previous usable archive. Pull
-requests do not publish or delete artifacts. GitHub also expires artifacts
-after 90 days; storage remains subject to the account's included allowance.
+Actions artifacts only transfer files from the native jobs to the release job.
+They are removed after successful publication and expire after one day if a
+build is interrupted. Git source history/tags are separate from binary assets.
+Release publication and cleanup are sequential API operations, not an atomic
+transaction. Always use the Releases page to locate the current preview.

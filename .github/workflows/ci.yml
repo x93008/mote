@@ -19,6 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, windows-2022, macos-latest]
+        library_type: [static, shared]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -30,9 +31,9 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
       - name: Install build tools
         run: python -m pip install 'conan>=2.10,<3' cmake ninja
-      - name: Test artifact retention rules
-        if: runner.os == 'Linux'
-        run: node --test tests/artifact_retention.test.cjs
+      - name: Test release publication and retention rules
+        if: runner.os == 'Linux' && matrix.library_type == 'static'
+        run: node --test tests/publish_preview.test.cjs
       - name: Install Linux development libraries
         if: runner.os == 'Linux'
         run: |
@@ -61,7 +62,8 @@ jobs:
       - name: Generate dependencies
         run: >-
           conan install . -of build-conan -s build_type=Release -s compiler.cppstd=17
-          -o '&:tests=True' -c tools.cmake.cmaketoolchain:generator=Ninja --build=missing
+          -o '&:tests=True' -o '&:shared=${{ matrix.library_type == 'shared' && 'True' || 'False' }}'
+          -c tools.cmake.cmaketoolchain:generator=Ninja --build=missing
       - name: Configure
         run: cmake --preset conan-release -DMOTE_WARNINGS_AS_ERRORS=ON
       - name: Build
@@ -77,39 +79,69 @@ jobs:
       - name: Verify local Conan package and independent consumers
         run: >-
           conan create . -s compiler.cppstd=17 -o '&:examples=False'
+          -o '&:shared=${{ matrix.library_type == 'shared' && 'True' || 'False' }}'
           -c tools.cmake.cmaketoolchain:generator=Ninja --build=missing
       - name: Stage installed libraries and examples
         run: cmake --install build-conan/build/Release --prefix "${{ github.workspace }}/dist"
+      - name: Install the relocation test harness
+        run: >-
+          cmake --install build-conan/build/Release --prefix "${{ github.workspace }}/dist"
+          --component MoteVerification
+      - name: Verify relocated Linux binaries
+        if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: >-
+          xvfb-run -a python tools/verify_install.py --prefix "${{ github.workspace }}/dist"
+          --build-dir build-conan/build/Release
+      - name: Verify relocated native binaries
+        if: runner.os != 'Linux'
+        run: >-
+          python tools/verify_install.py --prefix "${{ github.workspace }}/dist"
+          --build-dir build-conan/build/Release
       - name: Validate and archive native outputs
         run: >-
           python tools/package_artifact.py --prefix "${{ github.workspace }}/dist"
           --output "${{ github.workspace }}/artifacts" --platform "${{ runner.os }}"
-          --arch "${{ runner.arch }}" --commit "${{ github.sha }}"
-      - name: Upload the successful main-branch output
+          --arch "${{ runner.arch }}" --library-type "${{ matrix.library_type }}" --commit "${{ github.sha }}"
+      - name: Upload temporary release transport
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: actions/upload-artifact@v4
         with:
-          name: mote-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: mote-${{ runner.os }}-${{ runner.arch }}-${{ matrix.library_type }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/*
           if-no-files-found: error
           compression-level: 0
-          retention-days: 90
+          retention-days: 1
 
-  retain-latest:
+  publish-preview:
     needs: native
-    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write
       actions: write
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Keep only the newest usable output per platform
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download the six verified native outputs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: mote-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release-input
+          merge-multiple: true
+      - name: Verify all release payloads and checksums
+        run: python tools/prepare_release.py --directory release-input --commit "${{ github.sha }}"
+      - name: Publish the preview and retire older managed previews
         uses: actions/github-script@v8
         with:
           script: |
-            const retain = require('./tools/retain_artifacts.cjs');
-            await retain({ github, context, core, attempt: Number(process.env.GITHUB_RUN_ATTEMPT) });
+            const publish = require('./tools/publish_preview.cjs');
+            const release = await publish({ github, context, core, directory: 'release-input',
+              attempt: Number(process.env.GITHUB_RUN_ATTEMPT) });
+            await core.summary.addLink('Download Mote development builds', release.html_url).write();

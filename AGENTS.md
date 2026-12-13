@@ -1,6 +1,9 @@
 # Mote
 
 Mote is being developed as independent `window` and `webview` C++ modules.
+Both static and shared builds must remain supported by CMake and Conan. Public
+non-inline methods use generated per-module export macros. Native downloads
+belong in managed preview Releases; Actions artifacts are temporary transport.
 Windows uses Win32/WebView2; macOS uses AppKit/WKWebView; Linux uses GTK 3/WebKitGTK 4.1.
 The user explicitly approved GTK after comparing the alternatives. Do not introduce CEF.
 Do not describe unbuilt backends as

@@ -20,6 +20,19 @@ Neither links the other. A small shared header describes native hosts, and
 `Window::native_host()` retains the host while an attached webview uses it.
 Mote does not bundle or build Chromium, CEF or Firefox.
 
+Both modules support static and shared builds. Static is the default. For a
+shared build with CMake:
+
+```sh
+cmake -S . -B build-shared -DBUILD_SHARED_LIBS=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build-shared --parallel
+```
+
+With Conan, add `-o '&:shared=True'` to `conan install` or `conan create`.
+Static builds also expose the usual Conan `fPIC` option on Unix platforms.
+Generated export headers and static/shared consumer definitions are included
+in the installed SDK.
+
 ## Build
 
 Requirements: C++17, CMake 3.21+, and the platform development tools.
@@ -167,10 +180,20 @@ See [`docs/roadmap.md`](docs/roadmap.md) for the framework direction.
 
 ## Download native build outputs
 
-The latest successful main-branch builds are downloadable from the
-[native-builds workflow](https://github.com/x93008/mote/actions/workflows/ci.yml).
-Each platform archive includes the libraries, public headers and all three
-example executables. Windows includes the WebView2 loader and SDK license.
-Older versions are removed only after a newer usable output is uploaded.
-See [`docs/artifacts.md`](docs/artifacts.md) for extraction, runtime dependencies
-and retention details.
+Download the latest development preview from
+[GitHub Releases](https://github.com/x93008/mote/releases). Each preview contains
+six native archives: static and shared builds for Windows, macOS and Linux.
+Each archive includes the libraries, public headers, CMake package files and
+all three example executables. Windows includes the loader and SDK license;
+shared examples include their required Mote DLLs or relative library paths.
+
+All six variants must pass their build, tests and relocated-install checks
+before a preview is published. Only then are older automatically managed
+previews removed. User-created stable releases are preserved. Actions artifacts
+are temporary transport, not the download location.
+
+This is a C++ ABI: use a compatible compiler, standard library, build mode and
+runtime. Windows shared builds require the dynamic CRT (`/MD` or `/MDd`);
+do not mix Debug/Release STL ABIs or unload a module while its objects/callbacks
+are alive. See [`docs/artifacts.md`](docs/artifacts.md) for extraction, runtime
+dependencies and preview retention.

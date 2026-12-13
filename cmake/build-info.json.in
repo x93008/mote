@@ -1,0 +1,10 @@
+{
+  "version": "@PROJECT_VERSION@",
+  "library_type": "@MOTE_LIBRARY_TYPE@",
+  "build_type": "@CMAKE_BUILD_TYPE@",
+  "compiler_id": "@CMAKE_CXX_COMPILER_ID@",
+  "compiler_version": "@CMAKE_CXX_COMPILER_VERSION@",
+  "system": "@CMAKE_SYSTEM_NAME@",
+  "processor": "@CMAKE_SYSTEM_PROCESSOR@",
+  "macos_deployment_target": "@CMAKE_OSX_DEPLOYMENT_TARGET@"
+}
