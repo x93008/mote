@@ -36,6 +36,13 @@ function(webview2_copy_loader target)
       "$<TARGET_FILE_DIR:${target}>/WebView2Loader.dll"
     VERBATIM)
 endfunction()
+
+function(webview2_install_runtime destination)
+  install(FILES "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../bin/WebView2Loader.dll"
+    DESTINATION "${destination}")
+  install(FILES "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../licenses/LICENSE.txt"
+    DESTINATION "${destination}" RENAME WebView2-SDK-LICENSE.txt)
+endfunction()
 ''')
 
     def package_info(self):

@@ -65,7 +65,8 @@ ran the actual native browser component and verified both Conan component
 consumers. Windows additionally passed the malformed-message regression test.
 The run logs contain the per-test results and consumer execution output; they
 were inspected rather than relying only on the job status. The workflow uses
-standard runners and does not upload artifacts or use paid larger runners.
+standard runners. Native artifact publication and retention are documented in
+[`artifacts.md`](artifacts.md).
 
 ## Remaining limits
 

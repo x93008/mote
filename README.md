@@ -164,3 +164,13 @@ Platform-specific evidence and remaining limits are in
 [`docs/verification.md`](docs/verification.md).
 
 See [`docs/roadmap.md`](docs/roadmap.md) for the framework direction.
+
+## Download native build outputs
+
+The latest successful main-branch builds are downloadable from the
+[native-builds workflow](https://github.com/x93008/mote/actions/workflows/ci.yml).
+Each platform archive includes the libraries, public headers and all three
+example executables. Windows includes the WebView2 loader and SDK license.
+Older versions are removed only after a newer usable output is uploaded.
+See [`docs/artifacts.md`](docs/artifacts.md) for extraction, runtime dependencies
+and retention details.
