@@ -1,0 +1,15 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-13",
+  "dependencies": [
+    {
+      "name": "cef",
+      "resolvedVersion": "inspection-only",
+      "repoUrl": "https://github.com/chromiumembedded/cef.git",
+      "ref": "148aa70c7f1de07fdc916ca31cb74a3e94daa97b",
+      "path": ".slim/clonedeps/repos/chromiumembedded__cef",
+      "packagePath": ".",
+      "reason": "Inspect the source-build boundary between CEF and Chromium before selecting the CMake/Conan dependency implementation. Not a release dependency pin."
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+#pragma once
+inline constexpr const char* mote_demo_html = R"mote_html(@MOTE_DEMO_HTML@)mote_html";

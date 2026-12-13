@@ -1,0 +1,13 @@
+/build*/
+/.deps/
+/.cache/
+*.user
+.DS_Store
+/CMakeUserPresets.json
+/test_package/CMakeUserPresets.json
+/test_package/build/
+__pycache__/
+*.pyc
+# BEGIN oh-my-opencode-slim clonedeps
+.slim/clonedeps/repos/
+# END oh-my-opencode-slim clonedeps
