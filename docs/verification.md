@@ -68,7 +68,7 @@ were inspected rather than relying only on the job status. The workflow uses
 standard runners. Native artifact publication and retention are documented in
 [`artifacts.md`](artifacts.md).
 
-## Artifact publication and retention
+## Original Actions artifact publication and retention
 
 Two consecutive native runs exercised publication and replacement:
 [49127124197](https://github.com/x93008/mote/actions/runs/49127124197) and
@@ -87,6 +87,40 @@ unexpired artifacts, all belonging to that run, totaling 781,809 bytes. The
 three artifact IDs from the first run were absent. The cleanup job log also
 confirmed deletion of each old artifact and retention of its replacement.
 This establishes the replacement behavior in addition to the scripted tests.
+
+## Static/shared builds and Release downloads
+
+[Run 49131800251](https://github.com/x93008/mote/actions/runs/49131800251)
+verified source commit `59e41634709996861ecc6344422d27161fb6ae49` and published
+[Preview #4](https://github.com/x93008/mote/releases/tag/preview-4-1).
+Both static and shared variants passed on every platform:
+
+| Platform | Graphical tests, per variant | Conan independent consumers | Relocated installation |
+| --- | --- | --- | --- |
+| Windows x64 | 9/9 | both passed | window and bridge passed |
+| macOS ARM64 | 8/8 | both passed | window and bridge passed |
+| Linux x64 | 8/8 | both passed | window and bridge passed |
+
+Relocation checks moved the install prefix, hid the original build directory,
+and removed library-path environment overrides before executing the installed
+test harness. All six jobs compiled with warnings treated as errors. Detailed
+job logs were inspected for test, consumer and relocation results.
+
+Nine publication regression tests passed, covering failed uploads, historical
+reruns, same-attempt retries, concurrent newer previews, cleanup failures,
+source/tag mismatches and preservation of unrelated releases/artifacts.
+The publisher verified all six archive manifests and twelve assets before
+creating the preview. After publication, the Release API reported all twelve
+assets uploaded and the Actions API reported zero remaining artifacts,
+including removal of the previous three-platform Actions downloads.
+
+All six published archives were downloaded from Releases and independently
+checked again: archive and manifest-file SHA-256 checksums matched the source
+commit, all three examples had native executable formats, Unix executable
+permissions were preserved, and shared Windows examples included both Mote
+DLLs and the WebView2 loader. Release publication and temporary-artifact
+cleanup were observed live; replacement of an older managed Release is
+covered by the regression tests, not a second live Release publication.
 
 ## Remaining limits
 
