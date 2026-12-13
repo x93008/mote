@@ -71,3 +71,10 @@ test('run-scoped listing can omit redundant workflow_run metadata', async () => 
   const old = run(10, 1), current = run(20, 2);
   assert.deepEqual(await check(current, [old, current], [output(101, old), output(102, current)], 1, [], true), [101]);
 });
+
+test('inconsistent artifact branch metadata is never eligible for deletion', async () => {
+  const old = run(10, 1), current = run(20, 2);
+  const artifact = output(101, old);
+  artifact.workflow_run.head_branch = 'feature';
+  assert.deepEqual(await check(current, [old, current], [artifact, output(102, current)]), []);
+});

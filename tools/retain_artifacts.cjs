@@ -9,7 +9,9 @@ module.exports = async function retainArtifacts({ github, context, core, attempt
 
   function parse(artifact, knownRunId) {
     const match = /^(mote-(?:Linux|Windows|macOS)-[A-Za-z0-9_]+)-(\d+)-(\d+)$/.exec(artifact.name);
-    if (!match || Number(match[2]) !== (artifact.workflow_run?.id ?? knownRunId)) return null;
+    const metadataId = artifact.workflow_run?.id;
+    if (knownRunId !== undefined && metadataId !== undefined && metadataId !== knownRunId) return null;
+    if (!match || Number(match[2]) !== (knownRunId ?? metadataId)) return null;
     return { artifact, family: match[1], attempt: Number(match[3]) };
   }
   const currentOutputs = await github.paginate(github.rest.actions.listWorkflowRunArtifacts,
@@ -37,7 +39,7 @@ module.exports = async function retainArtifacts({ github, context, core, attempt
       }
     }
     const run = runs.get(runId);
-    if (!run || !trusted(run)) continue;
+    if (!run || run.id !== runId || !trusted(run) || artifact.workflow_run.head_branch !== run.head_branch) continue;
     record.run = run;
     if (!groups.has(record.family)) groups.set(record.family, []);
     groups.get(record.family).push(record);
