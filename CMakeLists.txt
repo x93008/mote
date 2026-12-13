@@ -116,7 +116,12 @@ if(MOTE_BUILD_WEBVIEW)
   mote_configure_target(mote_webview webview)
   if(WIN32)
     find_package(WebView2 CONFIG REQUIRED)
-    target_link_libraries(mote_webview PRIVATE $<BUILD_INTERFACE:WebView2::WebView2> ole32 user32 shell32)
+    target_link_libraries(mote_webview PRIVATE $<BUILD_INTERFACE:WebView2::WebView2>
+        $<INSTALL_INTERFACE:mote::webview2_loader> ole32 user32 shell32)
+    if(NOT BUILD_SHARED_LIBS)
+      webview2_install_static_loader(${CMAKE_INSTALL_LIBDIR})
+    endif()
+    webview2_install_license(${CMAKE_INSTALL_DATADIR}/mote/licenses)
   elseif(APPLE)
     target_link_libraries(mote_webview PRIVATE "-framework Cocoa" "-framework WebKit")
   else()
@@ -142,9 +147,6 @@ function(mote_copy_runtime target)
       set_property(TARGET ${target} PROPERTY INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
     endif()
   endif()
-  if(WIN32 AND MOTE_BUILD_WEBVIEW)
-    webview2_copy_loader(${target})
-  endif()
 endfunction()
 
 if(MOTE_BUILD_EXAMPLES)
@@ -169,7 +171,8 @@ install(EXPORT MoteTargets FILE MoteTargets.cmake NAMESPACE mote::
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Mote)
 configure_package_config_file(cmake/MoteConfig.cmake.in
     "${PROJECT_BINARY_DIR}/MoteConfig.cmake"
-    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Mote)
+    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Mote
+    PATH_VARS CMAKE_INSTALL_LIBDIR)
 write_basic_package_version_file("${PROJECT_BINARY_DIR}/MoteConfigVersion.cmake"
     VERSION ${PROJECT_VERSION} COMPATIBILITY SameMajorVersion)
 install(FILES "${PROJECT_BINARY_DIR}/MoteConfig.cmake" "${PROJECT_BINARY_DIR}/MoteConfigVersion.cmake"

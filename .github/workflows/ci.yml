@@ -83,6 +83,22 @@ jobs:
           -c tools.cmake.cmaketoolchain:generator=Ninja --build=missing
       - name: Stage installed libraries and examples
         run: cmake --install build-conan/build/Release --prefix "${{ github.workspace }}/dist"
+      - name: Verify Windows binaries do not import the loader DLL
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-ChildItem dist -Recurse -File -Include *.exe,*.dll | ForEach-Object {
+            $dependencies = & dumpbin /DEPENDENTS $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Cannot inspect $($_.FullName)" }
+            if ($dependencies -match 'WebView2Loader\.dll') { throw "Unexpected dynamic WebView2 loader dependency: $($_.FullName)" }
+          }
+      - name: Verify installed Windows static SDK without Conan
+        if: runner.os == 'Windows' && matrix.library_type == 'static'
+        run: |
+          cmake -S test_package -B install-consumer -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="${{ github.workspace }}/dist"
+          cmake --build install-consumer --parallel 2
+          ./install-consumer/window_consumer.exe
+          ./install-consumer/webview_consumer.exe
       - name: Install the relocation test harness
         run: >-
           cmake --install build-conan/build/Release --prefix "${{ github.workspace }}/dist"

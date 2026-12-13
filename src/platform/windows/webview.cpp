@@ -69,21 +69,12 @@ std::string decode_message(const std::string& value) {
 }
 class WinRuntime final : public RuntimeBackend {
 public:
-  using CreateEnvironment = HRESULT (STDAPICALLTYPE*)(PCWSTR, PCWSTR, ICoreWebView2EnvironmentOptions*,
-      ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler*);
-  CreateEnvironment create_environment = nullptr;
   unsigned live = 0;
   WinRuntime() : profile_(profile_path()) {
     HRESULT result = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(result)) throw std::runtime_error(error_text("CoInitializeEx(STA)", result));
-    module_ = LoadLibraryExW(L"WebView2Loader.dll", nullptr, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
-    if (!module_) { CoUninitialize(); throw std::runtime_error("Cannot load WebView2Loader.dll; copy the matching SDK loader beside the executable"); }
-    create_environment = reinterpret_cast<CreateEnvironment>(GetProcAddress(module_, "CreateCoreWebView2EnvironmentWithOptions"));
-    if (!create_environment) {
-      FreeLibrary(module_); CoUninitialize(); throw std::runtime_error("Invalid WebView2 loader");
-    }
   }
-  ~WinRuntime() override { FreeLibrary(module_); CoUninitialize(); }
+  ~WinRuntime() override { CoUninitialize(); }
   void check() const {
     if (GetCurrentThreadId() != thread_) throw std::logic_error("WebView2 requires its initializing STA thread");
   }
@@ -92,7 +83,6 @@ public:
 private:
   std::wstring profile_;
   DWORD thread_ = GetCurrentThreadId();
-  HMODULE module_ = nullptr;
 };
 
 class WinWebView final : public WebViewBackend, public std::enable_shared_from_this<WinWebView> {
@@ -109,7 +99,7 @@ public:
   void start() override {
     pending_creation_ = true;
     auto self = shared_from_this();
-    const HRESULT result = runtime_->create_environment(nullptr, runtime_->profile(), nullptr,
+    const HRESULT result = CreateCoreWebView2EnvironmentWithOptions(nullptr, runtime_->profile(), nullptr,
         Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
           [self](HRESULT error, ICoreWebView2Environment* environment) -> HRESULT {
       try {

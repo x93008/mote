@@ -32,7 +32,10 @@ manifest.json      Source commit, platform, runner image and file checksums
 README.md          These instructions
 ```
 
-Windows examples include `WebView2Loader.dll` and the Microsoft SDK license.
+Windows links the WebView2 loader statically; `WebView2Loader.dll` is not needed.
+The Microsoft SDK license is included. Static SDK archives also contain
+`lib/WebView2LoaderStatic.lib`, linked automatically by the installed CMake
+target; it is a build dependency, not a file to deploy beside your application.
 Shared examples also have `mote_window.dll` / `mote_webview.dll` beside their
 executables. Unix shared builds use library paths relative to the executable,
 so the extracted directory can be moved as a unit.

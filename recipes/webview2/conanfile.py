@@ -7,7 +7,7 @@ import os
 class MoteWebView2Conan(ConanFile):
     name = "mote-webview2"
     version = "1.0.4370.26"
-    package_type = "header-library"
+    package_type = "static-library"
     settings = "os", "arch"
     license = "LicenseRef-Microsoft-WebView2-SDK"
 
@@ -25,21 +25,16 @@ class MoteWebView2Conan(ConanFile):
         arch = {"x86": "x86", "x86_64": "x64", "armv8": "arm64"}[str(self.settings.arch)]
         copy(self, "*.h", os.path.join(self.source_folder, "build", "native", "include"),
              os.path.join(self.package_folder, "include"))
-        copy(self, "WebView2Loader.dll", os.path.join(self.source_folder, "build", "native", arch),
-             os.path.join(self.package_folder, "bin"))
+        copy(self, "WebView2LoaderStatic.lib", os.path.join(self.source_folder, "build", "native", arch),
+             os.path.join(self.package_folder, "lib"))
         copy(self, "LICENSE*", self.source_folder, os.path.join(self.package_folder, "licenses"))
         save(self, os.path.join(self.package_folder, "cmake", "WebView2Runtime.cmake"), r'''
-function(webview2_copy_loader target)
-  add_custom_command(TARGET ${target} POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-      "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../bin/WebView2Loader.dll"
-      "$<TARGET_FILE_DIR:${target}>/WebView2Loader.dll"
-    VERBATIM)
+function(webview2_install_static_loader destination)
+  install(FILES "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../lib/WebView2LoaderStatic.lib"
+    DESTINATION "${destination}")
 endfunction()
 
-function(webview2_install_runtime destination)
-  install(FILES "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../bin/WebView2Loader.dll"
-    DESTINATION "${destination}")
+function(webview2_install_license destination)
   install(FILES "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../licenses/LICENSE.txt"
     DESTINATION "${destination}" RENAME WebView2-SDK-LICENSE.txt)
 endfunction()
@@ -50,4 +45,6 @@ endfunction()
         self.cpp_info.set_property("cmake_target_name", "WebView2::WebView2")
         self.cpp_info.set_property("cmake_build_modules", ["cmake/WebView2Runtime.cmake"])
         self.cpp_info.builddirs = ["cmake"]
-        self.cpp_info.bindirs = ["bin"]
+        self.cpp_info.libs = ["WebView2LoaderStatic"]
+        self.cpp_info.system_libs = ["version"]
+        self.cpp_info.bindirs = []

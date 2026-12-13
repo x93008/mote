@@ -78,5 +78,8 @@ class MoteConan(ConanFile):
             elif name == "window":
                 component.system_libs = ["user32", "gdi32"]
             else:
-                component.requires = ["mote-webview2::mote-webview2"]
+                if not self.options.shared:
+                    component.libs.append("WebView2LoaderStatic")
                 component.system_libs = ["ole32", "user32", "shell32"]
+                if not self.options.shared:
+                    component.system_libs.append("version")

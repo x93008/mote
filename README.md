@@ -71,7 +71,7 @@ conan profile detect
 # Linux: metadata for distribution-installed GTK/WebKitGTK libraries.
 conan create recipes/linux-system --build=missing
 
-# Windows: pinned Microsoft SDK headers and architecture-matched loader DLL.
+# Windows: pinned Microsoft SDK headers and architecture-matched static loader.
 conan create recipes/webview2 --build=missing
 ```
 
@@ -92,7 +92,7 @@ Linux dependencies remain distribution-managed shared libraries. The Conan
 recipe discovers them with pkg-config; it does not compile GTK/WebKit or install
 system packages. `mote-webview2` packages the official SDK, not the WebView2
 browser runtime. Windows requires the separately installed Microsoft WebView2
-Runtime; examples automatically copy the SDK loader DLL beside their executable.
+Runtime; the SDK loader is linked statically, so no `WebView2Loader.dll` is needed.
 
 To create a local package of Mote itself:
 
@@ -184,7 +184,7 @@ Download the latest development preview from
 [GitHub Releases](https://github.com/x93008/mote/releases). Each preview contains
 six native archives: static and shared builds for Windows, macOS and Linux.
 Each archive includes the libraries, public headers, CMake package files and
-all three example executables. Windows includes the loader and SDK license;
+all three example executables. Windows links the loader statically and includes its SDK license;
 shared examples include their required Mote DLLs or relative library paths.
 
 All six variants must pass their build, tests and relocated-install checks

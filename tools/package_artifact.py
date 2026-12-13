@@ -62,7 +62,11 @@ def package(args):
     if not any(prefix.rglob("MoteConfig.cmake")):
         raise ValueError("Missing installed CMake package configuration")
     if windows:
-        for name in ("WebView2Loader.dll", "WebView2-SDK-LICENSE.txt"):
+        if any(prefix.rglob("WebView2Loader.dll")):
+            raise ValueError("WebView2 loader must be linked statically, not shipped as a DLL")
+        if args.library_type == "static" and not (prefix / "lib" / "WebView2LoaderStatic.lib").is_file():
+            raise ValueError("Missing static WebView2 loader for SDK consumers")
+        for name in ("WebView2-SDK-LICENSE.txt",):
             path = prefix / "examples" / name
             if not path.is_file() or not path.stat().st_size:
                 raise ValueError(f"Missing WebView2 runtime file: {name}")
