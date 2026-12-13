@@ -51,10 +51,11 @@ cmake --build /tmp/mote-consumer
 ## Platform limits
 
 Windows and macOS implementations received static lifecycle review, but have
-not been compiled or run on this Linux machine. Automated CI is deferred at
-the user's request for this development stage. The same CMake/CTest commands
-can be run manually on each platform; Windows also includes a malformed-message
-regression test. Cross-platform compilation and runtime validation remain open.
+not been compiled or run on this Linux machine. A GitHub Actions workflow is
+prepared to compile, run graphical tests and verify Conan package consumption
+on standard Linux, Windows and macOS runners. It does not upload artifacts or
+use paid larger runners. Windows also includes a malformed-message regression
+test. Cross-platform results remain unverified until the workflow actually runs.
 
 Native Wayland, mixed-DPI monitors, accessibility, browser process crashes and
 application distribution/installers have not been validated. These remain
