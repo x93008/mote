@@ -122,6 +122,28 @@ DLLs and the WebView2 loader. Release publication and temporary-artifact
 cleanup were observed live; replacement of an older managed Release is
 covered by the regression tests, not a second live Release publication.
 
+## Statically linked WebView2 loader
+
+[Run 49135183709](https://github.com/x93008/mote/actions/runs/49135183709)
+verified commit `c923b2f138b1728645237f156ca4fd424d8bc179` and published
+[Preview #5](https://github.com/x93008/mote/releases/tag/preview-5-1).
+All six native jobs passed. Both Windows variants passed nine graphical tests,
+Conan consumers, relocated-install checks and `dumpbin /DEPENDENTS` checks
+that reject an import of `WebView2Loader.dll`. The static Windows installation
+also built and ran both native CMake consumers without Conan, verifying the
+bundled `WebView2LoaderStatic.lib` and transitive `version` system library.
+
+All six Release archives were downloaded and their archive/file checksums and
+source commits verified again. Both Windows archives contain all three demos
+and the SDK license, with no loader DLL. The static SDK includes the loader
+archive for application linking; shared examples still include the Mote DLLs.
+WebView2 Runtime remains a separate machine requirement.
+
+The publisher log confirmed deletion of `preview-4-1` after the new preview was
+published. The repository APIs then showed exactly one Release with twelve
+uploaded assets and zero Actions artifacts. This also establishes live
+replacement of an older managed Release, beyond the earlier regression tests.
+
 ## Remaining limits
 
 Native Wayland, mixed-DPI monitors, accessibility, browser process crashes and
