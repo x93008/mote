@@ -184,6 +184,32 @@ Actual pointer/menu interaction was tested on GTK/X11 locally; Windows/macOS
 CI establishes compilation, startup, hide/show and teardown, not manual tray
 menu or pointer-drag interaction on those desktops.
 
+## 16px rounded example corners
+
+[Run 49520154313](https://github.com/x93008/mote/actions/runs/49520154313)
+verified commit `8350708a75fb64cc741a82d13eaee1385072493a` and published
+[Preview #9](https://github.com/x93008/mote/releases/tag/preview-9-1).
+Both Windows variants passed 10/10 tests; both macOS and Linux variants passed
+9/9. This includes the rounded-corner smoke assertions and installed-example
+checks after relocation. All six Release archives were downloaded again;
+archive/file checksums and source commits matched, and each contained the new
+example with Unix executable permissions preserved. The previous preview was
+removed after successful publication, leaving one Release, twelve assets and
+zero Actions artifacts.
+
+The frameless example now applies a native 16px corner radius on all three
+platforms. Windows uses a rounded window region, macOS uses a transparent window
+and a clipped content layer, and GTK stores visual/input shapes on the widget
+so they survive map and size changes. The existing smoke test checks that the
+platform clipping configuration was applied.
+
+Local Linux checks passed the example smoke test and the XTest interaction
+driver. `XShapeGetRectangles` confirmed that both visual and input regions
+exclude all four corners while retaining the edge midpoints and inner content.
+Three window drags plus native tray Show, Hide and Quit interactions still
+passed after clipping. GTK/X11 is the locally exercised display backend;
+this does not establish native Wayland shape support.
+
 ## Remaining limits
 
 Native Wayland, mixed-DPI monitors, accessibility, browser process crashes and
