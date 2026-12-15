@@ -103,7 +103,7 @@ class GtkWindowBackend final : public WindowBackend,
                                public std::enable_shared_from_this<GtkWindowBackend> {
 public:
   GtkWindowBackend(std::shared_ptr<GtkApplicationBackend> app, const WindowOptions& options)
-      : app_(std::move(app)) {
+      : app_(std::move(app)), draggable_(options.draggable) {
     app_->check();
     window_ = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     g_object_ref_sink(window_);
@@ -112,6 +112,8 @@ public:
     gtk_window_set_title(GTK_WINDOW(window_), options.title.c_str());
     gtk_window_set_default_size(GTK_WINDOW(window_), options.size.width, options.size.height);
     gtk_window_set_resizable(GTK_WINDOW(window_), options.resizable);
+    gtk_window_set_decorated(GTK_WINDOW(window_), options.decorated);
+    if (draggable_) gtk_widget_add_events(window_, GDK_BUTTON_PRESS_MASK);
     if (options.visible) gtk_widget_show_all(window_);
   }
   void connect() {
@@ -119,6 +121,7 @@ public:
     g_signal_connect(container_, "size-allocate", G_CALLBACK(on_size), this);
     g_signal_connect(window_, "focus-in-event", G_CALLBACK(on_focus_in), this);
     g_signal_connect(window_, "focus-out-event", G_CALLBACK(on_focus_out), this);
+    if (draggable_) g_signal_connect(window_, "button-press-event", G_CALLBACK(on_button), this);
   }
   ~GtkWindowBackend() override {
     g_signal_handlers_disconnect_by_data(window_, this);
@@ -149,6 +152,7 @@ private:
   std::shared_ptr<GtkApplicationBackend> app_;
   GtkWidget* window_ = nullptr;
   GtkWidget* container_ = nullptr;
+  bool draggable_ = false;
   std::function<void(const WindowEvent&)> handler_;
   void emit(const WindowEvent& event) {
     auto keep = shared_from_this();
@@ -160,6 +164,15 @@ private:
     try { static_cast<GtkWindowBackend*>(data)->request_close(); }
     catch (...) { std::terminate(); }
     return TRUE; // Retain the host until Window and all attached views release it.
+  }
+  static gboolean on_button(GtkWidget* widget, GdkEventButton* event, gpointer data) noexcept {
+    if (event->type != GDK_BUTTON_PRESS || event->button != GDK_BUTTON_PRIMARY) return FALSE;
+    const auto* self = static_cast<GtkWindowBackend*>(data);
+    auto* target = gtk_get_event_widget(reinterpret_cast<GdkEvent*>(event));
+    if (target != widget && target != self->container_) return FALSE;
+    gtk_window_begin_move_drag(GTK_WINDOW(widget), static_cast<gint>(event->button),
+        static_cast<gint>(event->x_root), static_cast<gint>(event->y_root), event->time);
+    return TRUE;
   }
   static void on_size(GtkWidget*, GtkAllocation* size, gpointer data) noexcept {
     try { static_cast<GtkWindowBackend*>(data)->emit({WindowEventType::resized, {size->width, size->height}}); }

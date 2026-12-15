@@ -149,6 +149,9 @@ function(mote_copy_runtime target)
   endif()
 endfunction()
 
+if(MOTE_BUILD_TESTS)
+  enable_testing()
+endif()
 if(MOTE_BUILD_EXAMPLES)
   add_subdirectory(examples)
 endif()
@@ -162,7 +165,6 @@ configure_file(cmake/build-info.json.in "${PROJECT_BINARY_DIR}/mote-build-info.j
 install(FILES "${PROJECT_BINARY_DIR}/mote-build-info.json"
     DESTINATION ${CMAKE_INSTALL_DATADIR}/mote RENAME build-info.json)
 if(MOTE_BUILD_TESTS)
-  enable_testing()
   add_subdirectory(tests)
 endif()
 

@@ -36,7 +36,7 @@ def package(args):
     required = [prefix / "include" / "mote" / name for name in
                 ("window.hpp", "webview.hpp", "native_handle.hpp", "window_export.hpp", "webview_export.hpp")]
     required += [prefix / "examples" / (name + (".exe" if windows else "")) for name in
-                 ("mote_window_demo", "mote_browser_demo", "mote_ipc_demo")]
+                 ("mote_window_demo", "mote_browser_demo", "mote_ipc_demo", "mote_frameless_tray_demo")]
     for path in required:
         if not path.is_file() or path.stat().st_size == 0:
             raise ValueError(f"Missing or empty install output: {path}")
@@ -71,7 +71,7 @@ def package(args):
             if not path.is_file() or not path.stat().st_size:
                 raise ValueError(f"Missing WebView2 runtime file: {name}")
     else:
-        for path in required[-3:]:
+        for path in required[-4:]:
             if not os.access(path, os.X_OK):
                 raise ValueError(f"Example is not executable: {path}")
 

@@ -32,6 +32,10 @@ struct WindowOptions {
   Size size;
   bool visible = true;
   bool resizable = true;
+  bool decorated = true;
+  // Drag empty native client/background areas with the primary mouse button.
+  // Embedded controls/WebViews keep their own input handling.
+  bool draggable = false;
 };
 
 // All operations, including destruction, are main-thread-only. Size/bounds use

@@ -99,9 +99,10 @@ private:
 
 class WinWindow final : public WindowBackend, public std::enable_shared_from_this<WinWindow> {
 public:
-  WinWindow(std::shared_ptr<WinApplication> app, const WindowOptions& options) : app_(std::move(app)) {
+  WinWindow(std::shared_ptr<WinApplication> app, const WindowOptions& options)
+      : app_(std::move(app)), draggable_(options.draggable) {
     app_->check();
-    style_ = WS_OVERLAPPEDWINDOW;
+    style_ = options.decorated ? WS_OVERLAPPEDWINDOW : WS_POPUP | WS_MINIMIZEBOX;
     if (!options.resizable) style_ &= ~(WS_THICKFRAME | WS_MAXIMIZEBOX);
     RECT rect{0, 0, options.size.width, options.size.height};
     if (!AdjustWindowRectEx(&rect, style_, FALSE, 0)) throw std::runtime_error("AdjustWindowRectEx failed");
@@ -154,10 +155,12 @@ public:
     else if (type == WindowEventType::close_requested) app_->quit(0);
   }
   void native_failure() { app_->quit(1); }
+  bool draggable() const { return draggable_; }
 private:
   std::shared_ptr<WinApplication> app_;
   HWND hwnd_ = nullptr;
   DWORD style_ = 0;
+  bool draggable_ = false;
   std::function<void(const WindowEvent&)> handler_;
 };
 LRESULT CALLBACK window_proc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) {
@@ -170,6 +173,10 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lpar
   if (keep) {
     try {
       switch (message) {
+        case WM_NCHITTEST: {
+          const auto hit = DefWindowProcW(hwnd, message, wparam, lparam);
+          return window->draggable() && hit == HTCLIENT ? HTCAPTION : hit;
+        }
         case WM_CLOSE: window->emit(WindowEventType::close_requested); return 0;
         case WM_SIZE: window->emit(WindowEventType::resized); break;
         case WM_SETFOCUS: window->emit(WindowEventType::focus_gained); break;

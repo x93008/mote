@@ -55,6 +55,7 @@ cmake --build build --parallel
 ./build/examples/mote_window_demo
 ./build/examples/mote_browser_demo https://example.com
 ./build/examples/mote_ipc_demo
+./build/examples/mote_frameless_tray_demo
 ```
 
 The GTK backend works with the display backend selected by GTK, including X11
@@ -130,6 +131,14 @@ target_link_libraries(app PRIVATE mote::window mote::webview)
   with the window.
 - [`ipc`](examples/ipc.cpp): embedded local HTML, JavaScript-to-C++ messages,
   and a C++ response evaluated in the page. Its HTML has no external resources.
+- [`frameless_tray`](examples/frameless_tray.cpp): a native frameless window
+  draggable across its entire surface, with a Show / Hide / Quit tray menu
+  (menu bar on macOS). Escape exits. Linux requires an XEmbed-compatible tray.
+
+Set `WindowOptions::decorated = false` for a frameless window and
+`WindowOptions::draggable = true` to drag its native background. Embedded
+controls and WebViews retain their own mouse handling. The tray example draws
+directly on the native surface, so every part of its window can be dragged.
 
 The JavaScript bridge sends UTF-8 strings:
 
@@ -184,7 +193,7 @@ Download the latest development preview from
 [GitHub Releases](https://github.com/x93008/mote/releases). Each preview contains
 six native archives: static and shared builds for Windows, macOS and Linux.
 Each archive includes the libraries, public headers, CMake package files and
-all three example executables. Windows links the loader statically and includes its SDK license;
+all four example executables. Windows links the loader statically and includes its SDK license;
 shared examples include their required Mote DLLs or relative library paths.
 
 All six variants must pass their build, tests and relocated-install checks

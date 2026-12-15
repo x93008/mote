@@ -26,7 +26,7 @@ the same public API and library base names. The archive contains:
 include/mote/       Public headers and generated export headers
 lib/               Static libraries or shared libraries/import libraries; CMake files
 bin/               Shared DLLs on Windows
-examples/          Window, browser and IPC demo executables
+examples/          Window, browser, IPC and frameless/tray demo executables
 share/mote/        Compiler, version and library-type build metadata
 manifest.json      Source commit, platform, runner image and file checksums
 README.md          These instructions
@@ -48,9 +48,16 @@ In a graphical desktop session:
 ./mote/examples/mote_window_demo
 ./mote/examples/mote_browser_demo https://example.com
 ./mote/examples/mote_ipc_demo
+./mote/examples/mote_frameless_tray_demo
 ```
 
 On Windows use the corresponding `.exe` files. The IPC demo embeds its HTML.
+The frameless/tray demo uses native drawing: drag anywhere on its window to
+move it, and use the tray/menu-bar menu to show, hide or quit. Escape also quits.
+On Linux its legacy XEmbed tray icon requires desktop tray support (or a
+compatible extension); some GNOME and Wayland sessions have no such tray.
+The window stays usable without a tray. Dragging requires holding the primary
+mouse button and moving, rather than a single click.
 The browser runtime itself is not bundled:
 
 - Windows requires Microsoft WebView2 Runtime and the matching Microsoft Visual

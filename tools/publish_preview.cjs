@@ -84,7 +84,7 @@ module.exports = async function publishPreview({ github, context, core, director
   } catch (error) { if (error.status !== 404) throw error; }
   const body = `<!-- mote-preview-v1 workflow=${current.workflow_id} number=${key.number} attempt=${attempt} run=${current.id} -->\n\n` +
     `Native development builds of commit \`${context.sha}\`.\n\n` +
-    `Includes static and shared libraries, public headers and all three examples for Windows, macOS and Linux. ` +
+    `Includes static and shared libraries, public headers and all four examples for Windows, macOS and Linux. ` +
     `Each archive has a SHA-256 checksum and build manifest.\n\n` +
     `[Build and test results](https://github.com/${repo.owner}/${repo.repo}/actions/runs/${current.id}) · ` +
     `[Runtime and extraction instructions](https://github.com/${repo.owner}/${repo.repo}/blob/${context.sha}/docs/artifacts.md)\n\n` +

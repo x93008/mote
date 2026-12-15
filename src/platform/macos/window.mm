@@ -13,6 +13,23 @@ namespace mote::detail { class CocoaWindow; }
 }
 @end
 
+@interface MoteNativeWindow : NSWindow
+@end
+@implementation MoteNativeWindow
+- (BOOL)canBecomeKeyWindow { return YES; }
+@end
+
+@interface MoteContentView : NSView
+@property(nonatomic) BOOL draggable;
+@end
+@implementation MoteContentView
+- (BOOL)mouseDownCanMoveWindow { return self.draggable; }
+- (void)mouseDown:(NSEvent*)event {
+  if (self.draggable) [self.window performWindowDragWithEvent:event];
+  else [super mouseDown:event];
+}
+@end
+
 namespace mote::detail {
 namespace {
 std::atomic<bool> application_exists{false};
@@ -119,13 +136,22 @@ class CocoaWindow final : public WindowBackend, public std::enable_shared_from_t
 public:
   CocoaWindow(std::shared_ptr<CocoaApplication> app, const WindowOptions& options) : app_(std::move(app)) {
     check_main();
-    NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable;
+    NSWindowStyleMask style = options.decorated
+        ? NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable
+        : NSWindowStyleMaskBorderless;
     if (options.resizable) style |= NSWindowStyleMaskResizable;
-    window_ = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, options.size.width, options.size.height)
+    window_ = [[MoteNativeWindow alloc] initWithContentRect:NSMakeRect(0, 0, options.size.width, options.size.height)
         styleMask:style backing:NSBackingStoreBuffered defer:NO];
     if (!window_) throw std::runtime_error("Cannot create NSWindow");
     window_.releasedWhenClosed = NO;
     window_.title = text(options.title);
+    if (options.draggable) {
+      MoteContentView* content = [[MoteContentView alloc] initWithFrame:NSMakeRect(0, 0, options.size.width, options.size.height)];
+      content.draggable = YES;
+      content.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+      window_.contentView = content;
+    }
+    window_.movableByWindowBackground = options.draggable;
     [window_ center];
     if (options.visible) [window_ makeKeyAndOrderFront:nil];
   }

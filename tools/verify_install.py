@@ -31,6 +31,10 @@ def verify(prefix, build_dir):
                 for mode in ("window", "bridge"):
                     subprocess.run([str(binary), mode], cwd=binary.parent,
                                    env=environment, check=True, timeout=45)
+                tray_example = binary.parent / ("mote_frameless_tray_demo.exe" if os.name == "nt" else "mote_frameless_tray_demo")
+                if tray_example.is_file():
+                    subprocess.run([str(tray_example), "--smoke-test"], cwd=binary.parent,
+                                   env=environment, check=True, timeout=15)
             finally:
                 hidden.rename(build_dir)
         finally:
