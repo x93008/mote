@@ -52,8 +52,9 @@ In a graphical desktop session:
 ```
 
 On Windows use the corresponding `.exe` files. The IPC demo embeds its HTML.
-The frameless/tray demo uses native drawing: drag anywhere on its window to
-move it, and use the tray/menu-bar menu to show, hide or quit. Escape also quits.
+The frameless/tray demo uses native drawing with 16px rounded corners: drag
+anywhere on its window to move it, and use the tray/menu-bar menu to show, hide
+or quit. Escape also quits.
 On Linux its legacy XEmbed tray icon requires desktop tray support (or a
 compatible extension); some GNOME and Wayland sessions have no such tray.
 The window stays usable without a tray. Dragging requires holding the primary

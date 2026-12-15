@@ -1,4 +1,5 @@
 #import <Cocoa/Cocoa.h>
+#import <QuartzCore/QuartzCore.h>
 #include <mote/window.hpp>
 #include <exception>
 #include <dispatch/dispatch.h>
@@ -32,9 +33,11 @@
 @end
 
 namespace frameless_tray {
-namespace { MoteTrayTarget* target; NSStatusItem* status; MoteTrayCanvas* canvas; id key_monitor; dispatch_block_t smoke_block; }
+namespace { MoteTrayTarget* target; NSStatusItem* status; MoteTrayCanvas* canvas; id key_monitor; dispatch_block_t smoke_block; NSWindow* clipped_window; NSView* clipped_content; BOOL old_opaque; NSColor* old_background; BOOL old_masks; BOOL old_wants_layer; CGFloat old_radius; }
 bool install(mote::NativeHandle host, mote::Window& w, mote::Application& a) {
   NSView* content=(__bridge NSView*)std::get<mote::CocoaHandle>(host).ns_view;
+  clipped_window=content.window; clipped_content=content; old_opaque=clipped_window.opaque; old_background=clipped_window.backgroundColor; old_masks=content.layer.masksToBounds; old_wants_layer=content.wantsLayer; old_radius=content.layer.cornerRadius;
+  clipped_window.opaque=NO; clipped_window.backgroundColor=[NSColor clearColor]; content.wantsLayer=YES; content.layer.cornerRadius=16.0; content.layer.masksToBounds=YES;
   canvas=[[MoteTrayCanvas alloc] initWithFrame:content.bounds];
   canvas.autoresizingMask=NSViewWidthSizable|NSViewHeightSizable;
   canvas.wantsLayer=YES;
@@ -56,11 +59,12 @@ bool install(mote::NativeHandle host, mote::Window& w, mote::Application& a) {
   return YES;
 }
 bool available(){return status!=nil;}
-void schedule_smoke(mote::Window& w,mote::Application& a){mote::Window* window_ptr=&w;mote::Application* app_ptr=&a;smoke_block=dispatch_block_create(static_cast<dispatch_block_flags_t>(0),^{@autoreleasepool{try{window_ptr->hide();window_ptr->show();app_ptr->quit();}catch(...){std::terminate();}}});dispatch_after(dispatch_time(DISPATCH_TIME_NOW,120*NSEC_PER_MSEC),dispatch_get_main_queue(),smoke_block);}
+void schedule_smoke(mote::Window& w,mote::Application& a){mote::Window* window_ptr=&w;mote::Application* app_ptr=&a;smoke_block=dispatch_block_create(static_cast<dispatch_block_flags_t>(0),^{@autoreleasepool{try{const bool valid=clipped_window&&!clipped_window.opaque&&canvas.superview.layer.masksToBounds&&canvas.superview.layer.cornerRadius==16.0;window_ptr->hide();window_ptr->show();app_ptr->quit(valid?0:1);}catch(...){std::terminate();}}});dispatch_after(dispatch_time(DISPATCH_TIME_NOW,120*NSEC_PER_MSEC),dispatch_get_main_queue(),smoke_block);}
 void uninstall() {
   if(key_monitor){[NSEvent removeMonitor:key_monitor];key_monitor=nil;}
   if(smoke_block){dispatch_block_cancel(smoke_block);smoke_block=nil;}
   if(canvas){[canvas removeFromSuperview];canvas=nil;}
+  if(clipped_window){clipped_content.layer.masksToBounds=old_masks;clipped_content.layer.cornerRadius=old_radius;clipped_content.wantsLayer=old_wants_layer;clipped_window.opaque=old_opaque;clipped_window.backgroundColor=old_background;clipped_window=nil;clipped_content=nil;old_background=nil;}
   if(status){[[NSStatusBar systemStatusBar] removeStatusItem:status];status=nil;}
   if(target){target->window=nullptr;target->app=nullptr;target->nativeWindow=nil;target=nil;}
 }

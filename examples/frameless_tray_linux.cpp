@@ -4,6 +4,8 @@
 #include <exception>
 #include <iostream>
 #include <utility>
+#include <algorithm>
+#include <cmath>
 
 namespace frameless_tray {
 namespace {
@@ -11,7 +13,21 @@ GtkWidget* host; GtkStatusIcon* icon; mote::Window* window; mote::Application* a
 GtkWidget* popup_menu;
 bool warned_unembedded;
 guint embedding_source, smoke_source;
-gulong draw_signal, key_signal, popup_signal, activate_signal;
+gulong draw_signal, key_signal, popup_signal, activate_signal, clip_signal, map_signal;
+bool rounded_clip;
+void update_clip(GtkWidget* widget) noexcept {
+  if (!gtk_widget_get_realized(widget)) return;
+  const int width=gtk_widget_get_allocated_width(widget),height=gtk_widget_get_allocated_height(widget);
+  if(width<=0||height<=0)return;
+  cairo_region_t* region=cairo_region_create();
+  for(int y=0;y<height;++y){const double dy=std::max(0.0,16.0-std::min(y+0.5,height-y-0.5));const int inset=dy>=16.0?16:static_cast<int>(std::ceil(16.0-std::sqrt(256.0-dy*dy)));cairo_rectangle_int_t row{inset,y,std::max(0,width-2*inset),1};if(row.width>0)cairo_region_union_rectangle(region,&row);}
+  gtk_widget_shape_combine_region(widget,region);
+  gtk_widget_input_shape_combine_region(widget,region);
+  rounded_clip=gtk_widget_get_window(widget)!=nullptr;
+  cairo_region_destroy(region);
+}
+void size_allocate(GtkWidget* widget,GtkAllocation*,gpointer) noexcept {update_clip(widget);}
+void mapped(GtkWidget* widget,gpointer) noexcept {update_clip(widget);}
 void action(GtkMenuItem* item, gpointer) noexcept {
   try {
     const auto id = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(item), "action"));
@@ -50,6 +66,7 @@ gboolean check_embedding(gpointer) noexcept {
 }
 bool install(mote::NativeHandle handle,mote::Window& w,mote::Application& a) {
   host=GTK_WIDGET(std::get<mote::GtkHandle>(handle).container); window=&w; app=&a;
+  GtkWidget* top=gtk_widget_get_toplevel(host);clip_signal=g_signal_connect(top,"size-allocate",G_CALLBACK(size_allocate),nullptr);map_signal=g_signal_connect(top,"map",G_CALLBACK(mapped),nullptr);if(gtk_widget_get_realized(top))update_clip(top);
   gtk_widget_add_events(host,GDK_KEY_PRESS_MASK); draw_signal=g_signal_connect(host,"draw",G_CALLBACK(draw),nullptr); key_signal=g_signal_connect(host,"key-press-event",G_CALLBACK(key),nullptr); gtk_widget_set_can_focus(host,TRUE);
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
@@ -68,7 +85,7 @@ bool available(){
 #pragma GCC diagnostic pop
   return is_embedded;
 }
-gboolean smoke_done(gpointer data) noexcept { smoke_source=0;auto* pair=static_cast<std::pair<mote::Window*,mote::Application*>*>(data);try{pair->first->hide();pair->first->show();pair->second->quit();}catch(...){std::terminate();}return G_SOURCE_REMOVE; }
+gboolean smoke_done(gpointer data) noexcept { smoke_source=0;auto* pair=static_cast<std::pair<mote::Window*,mote::Application*>*>(data);try{const bool valid=rounded_clip;pair->first->hide();pair->first->show();pair->second->quit(valid?0:1);}catch(...){std::terminate();}return G_SOURCE_REMOVE; }
 void schedule_smoke(mote::Window& w,mote::Application& a){auto* pair=new std::pair<mote::Window*,mote::Application*>{&w,&a};smoke_source=g_timeout_add_full(G_PRIORITY_DEFAULT,120,smoke_done,pair,[](gpointer data){delete static_cast<std::pair<mote::Window*,mote::Application*>*>(data);});}
-void uninstall(){if(embedding_source)g_source_remove(embedding_source);if(smoke_source)g_source_remove(smoke_source);embedding_source=smoke_source=0;if(host){if(draw_signal)g_signal_handler_disconnect(host,draw_signal);if(key_signal)g_signal_handler_disconnect(host,key_signal);}draw_signal=key_signal=0;if(popup_menu){gtk_widget_destroy(popup_menu);popup_menu=nullptr;}if(icon){if(popup_signal)g_signal_handler_disconnect(icon,popup_signal);if(activate_signal)g_signal_handler_disconnect(icon,activate_signal);g_object_unref(icon);icon=nullptr;}popup_signal=activate_signal=0;host=nullptr;window=nullptr;app=nullptr;warned_unembedded=false;}
+void uninstall(){if(embedding_source)g_source_remove(embedding_source);if(smoke_source)g_source_remove(smoke_source);embedding_source=smoke_source=0;if(host){if(draw_signal)g_signal_handler_disconnect(host,draw_signal);if(key_signal)g_signal_handler_disconnect(host,key_signal);GtkWidget* top=gtk_widget_get_toplevel(host);if(clip_signal)g_signal_handler_disconnect(top,clip_signal);if(map_signal)g_signal_handler_disconnect(top,map_signal);gtk_widget_shape_combine_region(top,nullptr);gtk_widget_input_shape_combine_region(top,nullptr);}draw_signal=key_signal=clip_signal=map_signal=0;rounded_clip=false;if(popup_menu){gtk_widget_destroy(popup_menu);popup_menu=nullptr;}if(icon){if(popup_signal)g_signal_handler_disconnect(icon,popup_signal);if(activate_signal)g_signal_handler_disconnect(icon,activate_signal);g_object_unref(icon);icon=nullptr;}popup_signal=activate_signal=0;host=nullptr;window=nullptr;app=nullptr;warned_unembedded=false;}
 }

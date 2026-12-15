@@ -132,7 +132,8 @@ target_link_libraries(app PRIVATE mote::window mote::webview)
 - [`ipc`](examples/ipc.cpp): embedded local HTML, JavaScript-to-C++ messages,
   and a C++ response evaluated in the page. Its HTML has no external resources.
 - [`frameless_tray`](examples/frameless_tray.cpp): a native frameless window
-  draggable across its entire surface, with a Show / Hide / Quit tray menu
+  with 16px rounded corners, draggable across its entire surface, with a
+  Show / Hide / Quit tray menu
   (menu bar on macOS). Escape exits. Linux requires an XEmbed-compatible tray.
 
 Set `WindowOptions::decorated = false` for a frameless window and
