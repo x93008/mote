@@ -144,6 +144,46 @@ published. The repository APIs then showed exactly one Release with twelve
 uploaded assets and zero Actions artifacts. This also establishes live
 replacement of an older managed Release, beyond the earlier regression tests.
 
+## Frameless tray example
+
+[Run 49513207111](https://github.com/x93008/mote/actions/runs/49513207111)
+verified source commit `8191b3bba28b996fa853907753393342ac8d2acd` and published
+[Preview #8](https://github.com/x93008/mote/releases/tag/preview-8-1).
+Both static and shared variants passed: Windows 10/10 tests, macOS 9/9 and
+Linux 9/9, including the tray smoke test on every runner. All six installed
+examples also passed the smoke test after relocation with the build directory
+hidden. Conan independent consumers and the publication regression tests passed.
+
+The native-only `mote_frameless_tray_demo` uses the window module without a
+WebView. Local Linux shared builds passed all nine CTest cases, including the
+new tray startup/shutdown smoke test. A separate static window-only build
+(`MOTE_BUILD_WEBVIEW=OFF`) passed all four available tests. Installed shared
+binaries also passed the relocated-install check with the build tree hidden.
+
+An XTest pointer/keyboard driver on Xvfb exercised the actual application.
+Drags beginning at client coordinates `(28,24)`, `(275,160)` and `(510,320)`
+each moved the window by `(60,35)`. A temporary XEmbed tray manager docked the
+real GTK icon: activation hid/restored the window, and the Show, Hide and Quit
+menu actions were invoked through real menu input and checked against window
+visibility/process exit. Escape was also exercised separately. The generated
+window screenshot had no title bar or visible border and no clipped text.
+
+These checks establish the GTK/X11 example behavior; they do not establish
+Linux desktop tray availability or Wayland window-move behavior. A desktop
+with legacy XEmbed tray support is required for the GTK tray icon. Without a
+tray, the example remains visible and closes normally rather than hiding an
+unrecoverable background window.
+
+All six published archives were downloaded again and verified against their
+archive/file checksums and source commit. Each contains four native example
+executables, including `mote_frameless_tray_demo`, with Unix executable bits
+preserved and no Windows WebView2 loader DLL. The publisher removed the prior
+preview only after publishing the new one; repository APIs then reported one
+Release with twelve uploaded assets and zero remaining Actions artifacts.
+Actual pointer/menu interaction was tested on GTK/X11 locally; Windows/macOS
+CI establishes compilation, startup, hide/show and teardown, not manual tray
+menu or pointer-drag interaction on those desktops.
+
 ## Remaining limits
 
 Native Wayland, mixed-DPI monitors, accessibility, browser process crashes and
