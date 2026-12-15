@@ -29,7 +29,9 @@ namespace frameless_tray {
 inline void paint(CGContextRef c, CGRect r) {
   CGContextSetFillColorWithColor(c, [NSColor colorWithCalibratedRed:.071 green:.098 blue:.122 alpha:1].CGColor); CGContextFillRect(c,r);
   NSDictionary* small=@{NSFontAttributeName:[NSFont systemFontOfSize:11 weight:NSFontWeightSemibold],NSForegroundColorAttributeName:[NSColor colorWithCalibratedRed:.45 green:.82 blue:.69 alpha:1]};
-  NSDictionary* head=@{NSFontAttributeName:[NSFont fontWithName:@"Georgia" size:31] ?: [NSFont systemFontOfSize:31],NSForegroundColorAttributeName:[NSColor colorWithCalibratedWhite:.94 alpha:1]};
+  NSFont* displayFont=[NSFont fontWithName:@"Georgia" size:31];
+  if (displayFont == nil) displayFont=[NSFont systemFontOfSize:31];
+  NSDictionary* head=@{NSFontAttributeName:displayFont,NSForegroundColorAttributeName:[NSColor colorWithCalibratedWhite:.94 alpha:1]};
   NSDictionary* body=@{NSFontAttributeName:[NSFont systemFontOfSize:14],NSForegroundColorAttributeName:[NSColor colorWithCalibratedWhite:.68 alpha:1]};
   [@"M O T E   /   DESKTOP COMPANION" drawAtPoint:NSMakePoint(38,r.size.height-75) withAttributes:small];
   [@"A quieter kind of window" drawAtPoint:NSMakePoint(36,r.size.height-142) withAttributes:head];

@@ -16,8 +16,12 @@
 - (NSView*)hitTest:(NSPoint)point { (void)point; return nil; }
 @end
 
-@interface MoteTrayTarget : NSObject
-@public mote::Window* window; mote::Application* app; NSWindow* nativeWindow;
+@interface MoteTrayTarget : NSObject {
+@public
+  mote::Window* window;
+  mote::Application* app;
+  NSWindow* nativeWindow;
+}
 - (void)show:(id)sender; - (void)hide:(id)sender; - (void)quit:(id)sender; - (void)toggle:(id)sender;
 @end
 @implementation MoteTrayTarget
@@ -40,10 +44,10 @@ bool install(mote::NativeHandle host, mote::Window& w, mote::Application& a) {
     if(event.window==target->nativeWindow && event.keyCode==53){try{target->app->quit();}catch(...){std::terminate();}return nil;}
     return event;
   }];
-  status=[[NSStatusBar systemStatusBar] statusItemWithLength:NSStatusItemLengthSquare];
+  status=[[NSStatusBar systemStatusBar] statusItemWithLength:NSSquareStatusItemLength];
   NSImage* image=[[NSImage alloc] initWithSize:NSMakeSize(18,18)]; [image lockFocus];
   [[NSColor colorWithCalibratedRed:.36 green:.78 blue:.63 alpha:1] setFill];
-  [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(2,2,14,14) xRadius:5 yRadius:5] fill; [image unlockFocus]; image.template=YES;
+  [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(2,2,14,14) xRadius:5 yRadius:5] fill]; [image unlockFocus]; image.template=YES;
   status.button.image=image; status.button.target=target; status.button.action=@selector(toggle:);
   NSMenu* menu=[NSMenu new];
   NSArray* entries=@[@[@"Show",NSStringFromSelector(@selector(show:))],@[@"Hide",NSStringFromSelector(@selector(hide:))],@[@"Quit",NSStringFromSelector(@selector(quit:))]];

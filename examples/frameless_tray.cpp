@@ -2,7 +2,6 @@
 #include <exception>
 #include <iostream>
 #include <string>
-#include <cstdlib>
 
 namespace frameless_tray {
 bool install(mote::NativeHandle, mote::Window&, mote::Application&);
@@ -39,8 +38,7 @@ int main(int argc, char** argv) {
       std::cerr << "Mote tray example: could not create the native tray item. Press Escape to quit.\n";
 #endif
     }
-    const bool smoke = std::getenv("MOTE_TRAY_SMOKE_TEST") != nullptr ||
-                       (argc > 1 && std::string(argv[1]) == "--smoke-test");
+    const bool smoke = argc > 1 && std::string(argv[1]) == "--smoke-test";
     if (smoke) frameless_tray::schedule_smoke(window, app);
     const int result = app.run();
     return result;
