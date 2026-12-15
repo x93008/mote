@@ -47,7 +47,7 @@ bool install(mote::NativeHandle host, mote::Window& w, mote::Application& a) {
   status=[[NSStatusBar systemStatusBar] statusItemWithLength:NSSquareStatusItemLength];
   NSImage* image=[[NSImage alloc] initWithSize:NSMakeSize(18,18)]; [image lockFocus];
   [[NSColor colorWithCalibratedRed:.36 green:.78 blue:.63 alpha:1] setFill];
-  [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(2,2,14,14) xRadius:5 yRadius:5] fill]; [image unlockFocus]; image.template=YES;
+  [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(2,2,14,14) xRadius:5 yRadius:5] fill]; [image unlockFocus]; [image setTemplate:YES];
   status.button.image=image; status.button.target=target; status.button.action=@selector(toggle:);
   NSMenu* menu=[NSMenu new];
   NSArray* entries=@[@[@"Show",NSStringFromSelector(@selector(show:))],@[@"Hide",NSStringFromSelector(@selector(hide:))],@[@"Quit",NSStringFromSelector(@selector(quit:))]];
@@ -56,7 +56,7 @@ bool install(mote::NativeHandle host, mote::Window& w, mote::Application& a) {
   return YES;
 }
 bool available(){return status!=nil;}
-void schedule_smoke(mote::Window& w,mote::Application& a){mote::Window* window_ptr=&w;mote::Application* app_ptr=&a;smoke_block=dispatch_block_create(0,^{@autoreleasepool{try{window_ptr->hide();window_ptr->show();app_ptr->quit();}catch(...){std::terminate();}}});dispatch_after(dispatch_time(DISPATCH_TIME_NOW,120*NSEC_PER_MSEC),dispatch_get_main_queue(),smoke_block);}
+void schedule_smoke(mote::Window& w,mote::Application& a){mote::Window* window_ptr=&w;mote::Application* app_ptr=&a;smoke_block=dispatch_block_create(static_cast<dispatch_block_flags_t>(0),^{@autoreleasepool{try{window_ptr->hide();window_ptr->show();app_ptr->quit();}catch(...){std::terminate();}}});dispatch_after(dispatch_time(DISPATCH_TIME_NOW,120*NSEC_PER_MSEC),dispatch_get_main_queue(),smoke_block);}
 void uninstall() {
   if(key_monitor){[NSEvent removeMonitor:key_monitor];key_monitor=nil;}
   if(smoke_block){dispatch_block_cancel(smoke_block);smoke_block=nil;}
